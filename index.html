@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Barış ❤️ Ayşe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+body{
+  margin:0;
+  background:#5c94fc;
+  overflow:hidden;
+  font-family:Arial,sans-serif;
+}
+canvas{display:none;background:#87ceeb;}
+.screen{
+  display:none;
+  height:100vh;
+  color:white;
+  text-align:center;
+  padding:40px;
+}
+.screen.active{display:block;}
+button{
+  margin-top:20px;
+  padding:12px 24px;
+  font-size:18px;
+  border-radius:10px;
+  border:none;
+}
+.controls{
+  display:none;
+  position:fixed;
+  bottom:15px;
+  width:100%;
+  justify-content:space-between;
+  padding:0 20px;
+}
+.btn{
+  width:70px;
+  height:70px;
+  border-radius:50%;
+  background:rgba(0,0,0,0.5);
+  color:white;
+  font-size:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  user-select:none;
+}
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="screen active">
+  <h1>Barış ❤️ Ayşe</h1>
+  <p>Birlikte her şey mümkün…</p>
+  <button onclick="showStory()">Devam</button>
+</div>
+
+<div id="storyScreen" class="screen">
+  <p>
+    Bir zamanlar dünya büyük bir tehlike altındaydı.<br><br>
+    Ama Barış ve Ayşe,<br>
+    birbirlerine olan güçlü aşkları sayesinde<br>
+    bu karanlığa karşı durmaya karar verdiler.
+  </p>
+  <button onclick="startGame()">Oyuna Başla</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<div class="controls">
+  <div class="btn" id="left">⬅️</div>
+  <div class="btn" id="jump">⬆️</div>
+  <div class="btn" id="right">➡️</div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let gravity=0.6,moveL=false,moveR=false,jump=false;
+let health=100,score=0;
+
+const player={x:50,y:0,w:50,h:50,dy:0,speed:4,grounded:false};
+const groundY=canvas.height-80;
+
+const hearts=[...Array(5)].map(()=>({
+  x:Math.random()*(canvas.width-40),
+  y:Math.random()*(canvas.height-200),
+  r:12,
+  taken:false
+}));
+
+document.getElementById("left").ontouchstart=()=>moveL=true;
+document.getElementById("left").ontouchend=()=>moveL=false;
+document.getElementById("right").ontouchstart=()=>moveR=true;
+document.getElementById("right").ontouchend=()=>moveR=false;
+document.getElementById("jump").ontouchstart=()=>jump=true;
+document.getElementById("jump").ontouchend=()=>jump=false;
+
+function update(){
+  if(moveL)player.x-=player.speed;
+  if(moveR)player.x+=player.speed;
+  if(jump&&player.grounded){player.dy=-12;player.grounded=false;}
+  player.dy+=gravity;player.y+=player.dy;
+  if(player.y+player.h>=groundY){
+    player.y=groundY-player.h;player.dy=0;player.grounded=true;
+  }
+  hearts.forEach(h=>{
+    if(!h.taken &&
+      player.x<h.x+h.r*2 &&
+      player.x+player.w>h.x &&
+      player.y<h.y+h.r*2 &&
+      player.y+player.h>h.y){
+        h.taken=true;score++;health=Math.min(health+10,100);
+      }
+  });
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#2e8b57";
+  ctx.fillRect(0,groundY,canvas.width,80);
+  hearts.forEach(h=>{
+    if(!h.taken){
+      ctx.fillStyle="red";
+      ctx.beginPath();
+      ctx.arc(h.x,h.y,h.r,0,Math.PI*2);
+      ctx.fill();
+    }
+  });
+  ctx.fillStyle="#000";
+  ctx.fillRect(player.x,player.y,player.w,player.h);
+  ctx.fillText("❤️ Kalp: "+score,20,30);
+  ctx.fillText("Can: "+health,20,55);
+  if(score===hearts.length){
+    ctx.fillText(
+      "Barış ve Ayşe, birbirlerine olan güçlü aşkları sayesinde dünyayı kurtardınız ❤️",
+      20,90
+    );
+  }
+}
+
+function loop(){update();draw();requestAnimationFrame(loop);}
+
+function showStory(){
+  document.getElementById("startScreen").classList.remove("active");
+  document.getElementById("storyScreen").classList.add("active");
+}
+function startGame(){
+  document.getElementById("storyScreen").style.display="none";
+  canvas.style.display="block";
+  document.querySelector(".controls").style.display="flex";
+  loop();
+}
+</script>
+
+</body>
+</html>
